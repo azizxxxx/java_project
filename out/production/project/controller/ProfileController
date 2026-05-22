@@ -1,0 +1,289 @@
+package controller;
+
+import dao.AccountDAO;
+import dao.UserDAO;
+import javafx.event.ActionEvent;
+import javafx.fxml.FXML;
+import javafx.fxml.FXMLLoader;
+import javafx.scene.Node;
+import javafx.scene.Parent;
+import javafx.scene.Scene;
+import javafx.scene.control.*;
+import javafx.stage.Stage;
+import model.Account;
+import model.User;
+import util.PasswordUtil;
+import util.Validator;
+
+import java.io.IOException;
+import java.time.format.DateTimeFormatter;
+
+/**
+ * Contrôleur de l'écran Profil.
+ *
+ * Fonctionnalités :
+ *  - Affichage avatar (initiales), nom, rôle, solde
+ *  - Changement d'email avec code de vérification
+ *  - Changement de mot de passe avec :
+ *      · Vérification de l'ancien mot de passe
+ *      · Indicateur de force (ProgressBar)
+ */
+public class ProfileController {
+
+    // ── En-tête profil ─────────────────────────────────────────
+    @FXML private Label avatarLabel;
+    @FXML private Label profileNameLabel;
+    @FXML private Label roleBadgeLabel;
+    @FXML private Label memberSinceLabel;
+    @FXML private Label accountIdLabel;
+    @FXML private Label balanceSummaryLabel;
+
+    // ── Changement email ───────────────────────────────────────
+    @FXML private Label        currentEmailLabel;
+    @FXML private TextField    newEmailField;
+    @FXML private TextField    emailCodeField;
+    @FXML private Button       sendEmailCodeButton;
+    @FXML private Button       saveEmailButton;
+    @FXML private Label        emailMessageLabel;
+
+    // ── Changement mot de passe ────────────────────────────────
+    @FXML private PasswordField oldPasswordField;
+    @FXML private PasswordField newPasswordField;
+    @FXML private PasswordField confirmNewPasswordField;
+    @FXML private ProgressBar   passwordStrengthBar;
+    @FXML private Label         passwordStrengthLabel;
+    @FXML private Button        savePasswordButton;
+    @FXML private Label         passwordMessageLabel;
+
+    // ── Navigation ─────────────────────────────────────────────
+    @FXML private Button backButton;
+
+    // ── État ───────────────────────────────────────────────────
+    private User       currentUser;
+    private boolean    darkTheme;
+    private UserDAO    userDAO    = new UserDAO();
+    private AccountDAO accountDAO = new AccountDAO();
+
+    // ══════════════════════════════════════════════════════════
+    //  Initialisation
+    // ══════════════════════════════════════════════════════════
+
+    @FXML
+    private void initialize() {
+        // Indicateur de force en temps réel
+        newPasswordField.textProperty().addListener((obs, o, n) -> updatePasswordStrength(n));
+    }
+
+    /** Appelé depuis DashboardController. */
+    public void initData(User user, boolean darkTheme) {
+        this.currentUser = user;
+        this.darkTheme   = darkTheme;
+
+        // Avatar : premières initiales du username
+        String initials = user.getUsername().substring(0, Math.min(2, user.getUsername().length())).toUpperCase();
+        avatarLabel.setText(initials);
+
+        profileNameLabel.setText(user.getUsername());
+
+        roleBadgeLabel.setText(user.getRole().name());
+        roleBadgeLabel.getStyleClass().add(
+                user.getRole() == User.Role.ADMIN ? "badge-red" : "badge-blue"
+        );
+
+        currentEmailLabel.setText(
+                user.getEmail() != null && !user.getEmail().isBlank()
+                        ? user.getEmail()
+                        : "Aucun email enregistré"
+        );
+
+        // Compte et solde
+        Account account = accountDAO.getAccountByUserId(user.getId());
+        if (account != null) {
+            accountIdLabel.setText(String.valueOf(account.getId()));
+            balanceSummaryLabel.setText(String.format("%,.2f DT", account.getBalance()));
+        }
+    }
+
+    // ══════════════════════════════════════════════════════════
+    //  Changement d'email
+    // ══════════════════════════════════════════════════════════
+
+    @FXML
+    private void handleSendEmailCode(ActionEvent event) {
+        String newEmail = newEmailField.getText().trim();
+
+        if (newEmail.isEmpty()) {
+            showEmailMessage("Veuillez saisir un nouvel email.", true);
+            return;
+        }
+        if (!Validator.isValidEmail(newEmail)) {
+            showEmailMessage("Format d'email invalide.", true);
+            return;
+        }
+
+        // Déclenche la génération + affichage (console) du code via UserDAO
+        boolean sent = userDAO.resendVerificationCode(currentUser.getUsername());
+
+        if (sent) {
+            showEmailMessage(
+                    "Code envoyé (affiché dans la console en mode dev). "
+                    + "Saisissez-le ci-dessous.", false
+            );
+        } else {
+            // Si l'utilisateur n'avait pas d'email, on simule l'envoi
+            showEmailMessage(
+                    "Code généré et affiché dans la console.", false
+            );
+        }
+    }
+
+    @FXML
+    private void handleSaveEmail(ActionEvent event) {
+        String newEmail = newEmailField.getText().trim();
+        String code     = emailCodeField.getText().trim();
+
+        if (newEmail.isEmpty() || code.isEmpty()) {
+            showEmailMessage("Email et code obligatoires.", true);
+            return;
+        }
+        if (!Validator.isValidEmail(newEmail)) {
+            showEmailMessage("Format d'email invalide.", true);
+            return;
+        }
+
+        // Vérifie le code via UserDAO
+        boolean verified = userDAO.verifyEmail(currentUser.getUsername(), code);
+        if (!verified) {
+            showEmailMessage("Code incorrect ou expiré.", true);
+            return;
+        }
+
+        // Met à jour l'email en base
+        boolean updated = userDAO.updateEmail(currentUser.getUsername(), newEmail);
+        if (updated) {
+            currentUser.setEmail(newEmail);
+            currentEmailLabel.setText(newEmail);
+            newEmailField.clear();
+            emailCodeField.clear();
+            showEmailMessage("✓ Email mis à jour avec succès.", false);
+        } else {
+            showEmailMessage("Erreur lors de la mise à jour. Cet email est peut-être déjà utilisé.", true);
+        }
+    }
+
+    // ══════════════════════════════════════════════════════════
+    //  Changement de mot de passe
+    // ══════════════════════════════════════════════════════════
+
+    @FXML
+    private void handleSavePassword(ActionEvent event) {
+        String oldPass     = oldPasswordField.getText();
+        String newPass     = newPasswordField.getText();
+        String confirmPass = confirmNewPasswordField.getText();
+
+        // Vérifications basiques
+        if (oldPass.isEmpty() || newPass.isEmpty() || confirmPass.isEmpty()) {
+            showPasswordMessage("Tous les champs sont obligatoires.", true);
+            return;
+        }
+        if (!Validator.isValidPassword(newPass)) {
+            showPasswordMessage("Le nouveau mot de passe doit faire au moins 8 caractères.", true);
+            return;
+        }
+        if (!newPass.equals(confirmPass)) {
+            showPasswordMessage("Les mots de passe ne correspondent pas.", true);
+            return;
+        }
+
+        // Vérifier l'ancien mot de passe
+        if (!PasswordUtil.verifyPassword(oldPass, currentUser.getPassword())) {
+            showPasswordMessage("Ancien mot de passe incorrect.", true);
+            return;
+        }
+
+        // Mettre à jour en base
+        String hashed  = PasswordUtil.hashPassword(newPass);
+        boolean updated = userDAO.updatePassword(currentUser.getUsername(), hashed);
+
+        if (updated) {
+            currentUser.setPassword(hashed);
+            oldPasswordField.clear();
+            newPasswordField.clear();
+            confirmNewPasswordField.clear();
+            passwordStrengthBar.setProgress(0);
+            passwordStrengthLabel.setText("");
+            showPasswordMessage("✓ Mot de passe mis à jour avec succès.", false);
+        } else {
+            showPasswordMessage("Erreur lors de la mise à jour.", true);
+        }
+    }
+
+    /** Met à jour la ProgressBar et le label de force du mot de passe. */
+    private void updatePasswordStrength(String password) {
+        int score = 0;
+        if (password.length() >= 8)  score++;
+        if (password.length() >= 12) score++;
+        if (password.matches(".*[A-Z].*")) score++;
+        if (password.matches(".*[0-9].*")) score++;
+        if (password.matches(".*[!@#$%^&*()_+=\\-].*")) score++;
+
+        double progress = score / 5.0;
+        passwordStrengthBar.setProgress(progress);
+
+        String label; String color;
+        if      (score <= 1) { label = "Très faible";  color = "#dc2626"; }
+        else if (score == 2) { label = "Faible";        color = "#f59e0b"; }
+        else if (score == 3) { label = "Moyen";         color = "#f59e0b"; }
+        else if (score == 4) { label = "Fort";          color = "#0f766e"; }
+        else                 { label = "Très fort";     color = "#059669"; }
+
+        passwordStrengthLabel.setText(label);
+        passwordStrengthLabel.setStyle("-fx-text-fill: " + color + "; -fx-font-weight: 700;");
+        passwordStrengthBar.setStyle("-fx-accent: " + color + ";");
+    }
+
+    // ══════════════════════════════════════════════════════════
+    //  Navigation
+    // ══════════════════════════════════════════════════════════
+
+    @FXML
+    private void handleBackButtonAction(ActionEvent event) {
+        try {
+            FXMLLoader loader = new FXMLLoader(getClass().getResource("/view/dashboard.fxml"));
+            Parent root = loader.load();
+
+            DashboardController dc = loader.getController();
+            dc.initData(currentUser);
+
+            Stage stage = (Stage) ((Node) event.getSource()).getScene().getWindow();
+            Scene scene = new Scene(root);
+            var css = getClass().getResource("/resources/style.css");
+            if (css != null) scene.getStylesheets().add(css.toExternalForm());
+            if (darkTheme) scene.getRoot().getStyleClass().add("dark-theme");
+            stage.setScene(scene);
+            stage.setTitle("Dashboard – BankPro");
+        } catch (IOException e) {
+            e.printStackTrace();
+        }
+    }
+
+    // ══════════════════════════════════════════════════════════
+    //  Helpers messages
+    // ══════════════════════════════════════════════════════════
+
+    private void showEmailMessage(String msg, boolean isError) {
+        emailMessageLabel.setText(msg);
+        emailMessageLabel.getStyleClass().removeAll("msg-error", "msg-success");
+        emailMessageLabel.getStyleClass().add(isError ? "msg-error" : "msg-success");
+        emailMessageLabel.setVisible(true);
+        emailMessageLabel.setManaged(true);
+    }
+
+    private void showPasswordMessage(String msg, boolean isError) {
+        passwordMessageLabel.setText(msg);
+        passwordMessageLabel.getStyleClass().removeAll("msg-error", "msg-success");
+        passwordMessageLabel.getStyleClass().add(isError ? "msg-error" : "msg-success");
+        passwordMessageLabel.setVisible(true);
+        passwordMessageLabel.setManaged(true);
+    }
+}

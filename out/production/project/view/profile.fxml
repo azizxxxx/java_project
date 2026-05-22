@@ -1,0 +1,163 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<?import javafx.geometry.Insets?>
+<?import javafx.scene.control.*?>
+<?import javafx.scene.layout.*?>
+
+<!--
+    Écran Profil :
+    - Avatar initiales + nom + badge rôle
+    - Changer email
+    - Changer mot de passe (avec vérification de l'ancien)
+    - Retour au dashboard
+-->
+<BorderPane prefHeight="600.0" prefWidth="780.0" styleClass="app-shell"
+            xmlns="http://javafx.com/javafx/24"
+            xmlns:fx="http://javafx.com/fxml/1"
+            fx:controller="controller.ProfileController">
+
+    <!-- TOP BAR -->
+    <top>
+        <HBox alignment="CENTER_LEFT" spacing="12.0" styleClass="top-bar"
+              BorderPane.alignment="CENTER">
+            <padding><Insets bottom="16.0" left="28.0" right="28.0" top="16.0"/></padding>
+            <children>
+                <Label styleClass="brand-title" text="BankPro"/>
+                <Region HBox.hgrow="ALWAYS"/>
+                <Button fx:id="backButton" styleClass="secondary-button"
+                        mnemonicParsing="false" onAction="#handleBackButtonAction"
+                        text="← Retour"/>
+            </children>
+        </HBox>
+    </top>
+
+    <!-- CENTRE -->
+    <center>
+        <VBox spacing="20.0" BorderPane.alignment="CENTER">
+            <padding><Insets bottom="32.0" left="40.0" right="40.0" top="32.0"/></padding>
+            <children>
+
+                <!-- En-tête profil -->
+                <HBox alignment="CENTER_LEFT" spacing="18.0" styleClass="content-panel">
+                    <padding><Insets bottom="24.0" left="24.0" right="24.0" top="24.0"/></padding>
+                    <children>
+                        <!-- Avatar -->
+                        <Label fx:id="avatarLabel" styleClass="profile-avatar" text="U"/>
+
+                        <VBox spacing="6.0">
+                            <children>
+                                <Label fx:id="profileNameLabel" styleClass="profile-name"
+                                       text="Utilisateur"/>
+                                <Label fx:id="roleBadgeLabel" styleClass="profile-role-badge"
+                                       text="USER"/>
+                                <Label fx:id="memberSinceLabel" styleClass="section-caption"
+                                       text="Membre depuis —"/>
+                            </children>
+                        </VBox>
+
+                        <Region HBox.hgrow="ALWAYS"/>
+
+                        <VBox spacing="4.0" alignment="CENTER_RIGHT">
+                            <children>
+                                <Label styleClass="section-caption" text="Compte N°"/>
+                                <Label fx:id="accountIdLabel" styleClass="section-title" text="—"/>
+                                <Label styleClass="section-caption" text="Solde"/>
+                                <Label fx:id="balanceSummaryLabel" styleClass="section-title"
+                                       text="0,00 DT"/>
+                            </children>
+                        </VBox>
+                    </children>
+                </HBox>
+
+                <!-- Deux colonnes : email | mot de passe -->
+                <HBox spacing="20.0" VBox.vgrow="ALWAYS">
+                    <children>
+
+                        <!-- Changer l'email -->
+                        <VBox spacing="12.0" styleClass="content-panel" HBox.hgrow="ALWAYS">
+                            <padding><Insets bottom="22.0" left="22.0" right="22.0" top="22.0"/></padding>
+                            <children>
+                                <Label styleClass="section-title" text="Adresse e-mail"/>
+                                <Label styleClass="section-caption"
+                                       text="Un code de vérification sera envoyé."/>
+
+                                <Label styleClass="field-label" text="Email actuel"/>
+                                <Label fx:id="currentEmailLabel" styleClass="welcome-label"
+                                       text="—"/>
+
+                                <Label styleClass="field-label" text="Nouvel email"/>
+                                <TextField fx:id="newEmailField" maxWidth="Infinity"
+                                           promptText="nouveau@email.com"/>
+
+                                <Label styleClass="field-label" text="Code de vérification"/>
+                                <TextField fx:id="emailCodeField" maxWidth="Infinity"
+                                           promptText="Code reçu par email"/>
+
+                                <HBox spacing="8.0">
+                                    <children>
+                                        <Button fx:id="sendEmailCodeButton" styleClass="secondary-button"
+                                                mnemonicParsing="false"
+                                                onAction="#handleSendEmailCode"
+                                                text="Envoyer le code" HBox.hgrow="ALWAYS"
+                                                maxWidth="Infinity"/>
+                                        <Button fx:id="saveEmailButton" styleClass="success-button"
+                                                mnemonicParsing="false"
+                                                onAction="#handleSaveEmail"
+                                                text="Enregistrer" HBox.hgrow="ALWAYS"
+                                                maxWidth="Infinity"/>
+                                    </children>
+                                </HBox>
+
+                                <Label fx:id="emailMessageLabel" text="" wrapText="true"
+                                       styleClass="msg-error" managed="false" visible="false"/>
+                            </children>
+                        </VBox>
+
+                        <!-- Changer le mot de passe -->
+                        <VBox spacing="12.0" styleClass="content-panel" HBox.hgrow="ALWAYS">
+                            <padding><Insets bottom="22.0" left="22.0" right="22.0" top="22.0"/></padding>
+                            <children>
+                                <Label styleClass="section-title" text="Mot de passe"/>
+                                <Label styleClass="section-caption"
+                                       text="Choisissez un mot de passe fort (min 8 caractères)."/>
+
+                                <Label styleClass="field-label" text="Ancien mot de passe"/>
+                                <PasswordField fx:id="oldPasswordField" maxWidth="Infinity"
+                                               promptText="Mot de passe actuel"/>
+
+                                <Label styleClass="field-label" text="Nouveau mot de passe"/>
+                                <PasswordField fx:id="newPasswordField" maxWidth="Infinity"
+                                               promptText="Nouveau mot de passe"/>
+
+                                <Label styleClass="field-label" text="Confirmer le nouveau"/>
+                                <PasswordField fx:id="confirmNewPasswordField" maxWidth="Infinity"
+                                               promptText="Confirmer le nouveau"/>
+
+                                <!-- Indicateur de force -->
+                                <VBox spacing="3.0">
+                                    <children>
+                                        <Label styleClass="section-caption" text="Force du mot de passe"/>
+                                        <ProgressBar fx:id="passwordStrengthBar"
+                                                     maxWidth="Infinity" progress="0.0"/>
+                                        <Label fx:id="passwordStrengthLabel"
+                                               styleClass="section-caption" text=""/>
+                                    </children>
+                                </VBox>
+
+                                <Button fx:id="savePasswordButton" styleClass="success-button"
+                                        mnemonicParsing="false" maxWidth="Infinity"
+                                        onAction="#handleSavePassword"
+                                        text="Changer le mot de passe"/>
+
+                                <Label fx:id="passwordMessageLabel" text="" wrapText="true"
+                                       styleClass="msg-error" managed="false" visible="false"/>
+                            </children>
+                        </VBox>
+
+                    </children>
+                </HBox>
+
+            </children>
+        </VBox>
+    </center>
+</BorderPane>

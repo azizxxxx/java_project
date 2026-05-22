@@ -1,0 +1,525 @@
+/* ============================================================
+   BankPro – Thème professionnel avec support clair / sombre
+   ============================================================ */
+
+/* ---------- Variables – Thème CLAIR (défaut) ---------- */
+.root {
+    -fx-font-family: "Segoe UI", "Inter", "Arial", sans-serif;
+    -fx-font-size: 13px;
+
+    /* Couleurs de base */
+    APP_BG:           #eef2f7;
+    APP_SURFACE:      white;
+    APP_BORDER:       #dbe4ef;
+    APP_BORDER_LIGHT: #edf2f7;
+
+    /* Texte */
+    TEXT_PRIMARY:     #0f172a;
+    TEXT_SECONDARY:   #475569;
+    TEXT_MUTED:       #64748b;
+    TEXT_HINT:        #94a3b8;
+
+    /* Accents */
+    BLUE:             #2563eb;
+    BLUE_HOVER:       #1d4ed8;
+    BLUE_PRESSED:     #1e40af;
+    BLUE_LIGHT:       #dbeafe;
+
+    GREEN:            #0f766e;
+    GREEN_HOVER:      #0d5f59;
+
+    AMBER:            #b45309;
+    AMBER_HOVER:      #92400e;
+
+    RED:              #dc2626;
+    RED_HOVER:        #b91c1c;
+
+    GRAY_100:         #f1f5f9;
+    GRAY_200:         #e2e8f0;
+    GRAY_300:         #cbd5e1;
+
+    /* Carte balance */
+    BALANCE_FROM:     #0f766e;
+    BALANCE_TO:       #155e75;
+    BALANCE_CAPTION:  #ccfbf1;
+
+    -fx-background-color: APP_BG;
+}
+
+/* ---------- Variables – Thème SOMBRE ---------- */
+.dark .root,
+.root.dark-theme {
+    APP_BG:           #0f172a;
+    APP_SURFACE:      #1e293b;
+    APP_BORDER:       #334155;
+    APP_BORDER_LIGHT: #1e293b;
+
+    TEXT_PRIMARY:     #f1f5f9;
+    TEXT_SECONDARY:   #94a3b8;
+    TEXT_MUTED:       #64748b;
+    TEXT_HINT:        #475569;
+
+    BLUE:             #3b82f6;
+    BLUE_HOVER:       #2563eb;
+    BLUE_PRESSED:     #1d4ed8;
+    BLUE_LIGHT:       #1e3a5f;
+
+    GREEN:            #14b8a6;
+    GREEN_HOVER:      #0f766e;
+
+    AMBER:            #f59e0b;
+    AMBER_HOVER:      #d97706;
+
+    RED:              #f87171;
+    RED_HOVER:        #ef4444;
+
+    GRAY_100:         #1e293b;
+    GRAY_200:         #334155;
+    GRAY_300:         #475569;
+
+    BALANCE_FROM:     #0f766e;
+    BALANCE_TO:       #0e4f5c;
+    BALANCE_CAPTION:  #5eead4;
+
+    -fx-background-color: APP_BG;
+}
+
+/* ============================================================
+   AUTH (login / register)
+   ============================================================ */
+.auth-root {
+    -fx-background-color: linear-gradient(to bottom right, #172033, #24364f);
+}
+
+.auth-root.dark-theme {
+    -fx-background-color: linear-gradient(to bottom right, #080d14, #0f172a);
+}
+
+.auth-card {
+    -fx-background-color: APP_SURFACE;
+    -fx-background-radius: 12;
+    -fx-effect: dropshadow(gaussian, rgba(15,23,42,0.32), 28, 0.2, 0, 12);
+}
+
+.brand-title {
+    -fx-text-fill: TEXT_PRIMARY;
+    -fx-font-size: 26px;
+    -fx-font-weight: 800;
+}
+
+.brand-subtitle {
+    -fx-text-fill: TEXT_MUTED;
+    -fx-font-size: 12px;
+}
+
+/* ============================================================
+   SHELL / TOP BAR
+   ============================================================ */
+.app-shell {
+    -fx-background-color: APP_BG;
+}
+
+.top-bar {
+    -fx-background-color: APP_SURFACE;
+    -fx-border-color: transparent transparent APP_BORDER transparent;
+    -fx-border-width: 0 0 1 0;
+    -fx-effect: dropshadow(gaussian, rgba(15,23,42,0.06), 8, 0.1, 0, 2);
+}
+
+/* ============================================================
+   TYPOGRAPHIE
+   ============================================================ */
+.section-title {
+    -fx-text-fill: TEXT_PRIMARY;
+    -fx-font-size: 16px;
+    -fx-font-weight: 700;
+}
+
+.section-caption {
+    -fx-text-fill: TEXT_MUTED;
+    -fx-font-size: 12px;
+}
+
+.welcome-label {
+    -fx-text-fill: TEXT_SECONDARY;
+    -fx-font-size: 13px;
+}
+
+.field-label {
+    -fx-text-fill: TEXT_SECONDARY;
+    -fx-font-size: 12px;
+    -fx-font-weight: 700;
+}
+
+/* ============================================================
+   CARTE SOLDE
+   ============================================================ */
+.balance-card {
+    -fx-background-color: linear-gradient(to right, BALANCE_FROM, BALANCE_TO);
+    -fx-background-radius: 10;
+    -fx-effect: dropshadow(gaussian, rgba(15,118,110,0.3), 14, 0.15, 0, 4);
+}
+
+.balance-label {
+    -fx-text-fill: white;
+    -fx-font-size: 30px;
+    -fx-font-weight: 800;
+}
+
+.balance-caption {
+    -fx-text-fill: BALANCE_CAPTION;
+    -fx-font-size: 12px;
+}
+
+/* ============================================================
+   PANNEAUX CONTENU
+   ============================================================ */
+.content-panel {
+    -fx-background-color: APP_SURFACE;
+    -fx-background-radius: 10;
+    -fx-border-color: APP_BORDER;
+    -fx-border-radius: 10;
+    -fx-border-width: 1;
+}
+
+/* ============================================================
+   CHAMPS DE SAISIE
+   ============================================================ */
+.text-field,
+.password-field,
+.choice-box,
+.combo-box {
+    -fx-background-color: GRAY_100;
+    -fx-background-radius: 7;
+    -fx-border-color: GRAY_300;
+    -fx-border-radius: 7;
+    -fx-border-width: 1;
+    -fx-padding: 9 12 9 12;
+    -fx-prompt-text-fill: TEXT_HINT;
+    -fx-text-fill: TEXT_PRIMARY;
+}
+
+.text-field:focused,
+.password-field:focused,
+.choice-box:focused,
+.combo-box:focused {
+    -fx-background-color: APP_SURFACE;
+    -fx-border-color: BLUE;
+    -fx-effect: dropshadow(gaussian, rgba(37,99,235,0.2), 8, 0.15, 0, 0);
+}
+
+/* Champ en erreur */
+.field-error {
+    -fx-border-color: RED;
+}
+
+.field-error:focused {
+    -fx-border-color: RED;
+    -fx-effect: dropshadow(gaussian, rgba(220,38,38,0.2), 8, 0.15, 0, 0);
+}
+
+/* ============================================================
+   BOUTONS
+   ============================================================ */
+.button {
+    -fx-background-color: BLUE;
+    -fx-text-fill: white;
+    -fx-font-weight: 700;
+    -fx-background-radius: 7;
+    -fx-padding: 9 18 9 18;
+    -fx-cursor: hand;
+    -fx-graphic-text-gap: 7;
+}
+
+.button:hover    { -fx-background-color: BLUE_HOVER; }
+.button:pressed  { -fx-background-color: BLUE_PRESSED; }
+.button:disabled { -fx-opacity: 0.5; -fx-cursor: default; }
+
+.secondary-button {
+    -fx-background-color: GRAY_200;
+    -fx-text-fill: TEXT_PRIMARY;
+}
+.secondary-button:hover  { -fx-background-color: GRAY_300; }
+
+.success-button  { -fx-background-color: GREEN; }
+.success-button:hover { -fx-background-color: GREEN_HOVER; }
+
+.warning-button  { -fx-background-color: AMBER; }
+.warning-button:hover { -fx-background-color: AMBER_HOVER; }
+
+.danger-button   { -fx-background-color: RED; }
+.danger-button:hover { -fx-background-color: RED_HOVER; }
+
+/* Bouton icône rond (toggle thème) */
+.icon-button {
+    -fx-background-color: GRAY_200;
+    -fx-text-fill: TEXT_PRIMARY;
+    -fx-background-radius: 50;
+    -fx-padding: 7 10 7 10;
+    -fx-cursor: hand;
+    -fx-font-size: 15px;
+}
+.icon-button:hover { -fx-background-color: GRAY_300; }
+
+/* ============================================================
+   TABLEAU
+   ============================================================ */
+.table-view {
+    -fx-background-color: APP_SURFACE;
+    -fx-background-radius: 8;
+    -fx-border-color: APP_BORDER;
+    -fx-border-radius: 8;
+    -fx-border-width: 1;
+    -fx-padding: 0;
+}
+
+.table-view .column-header-background {
+    -fx-background-color: GRAY_100;
+    -fx-background-radius: 8 8 0 0;
+}
+
+.table-view .column-header,
+.table-view .filler {
+    -fx-background-color: transparent;
+    -fx-border-color: transparent transparent APP_BORDER transparent;
+}
+
+.table-view .column-header .label {
+    -fx-text-fill: TEXT_PRIMARY;
+    -fx-font-weight: 700;
+    -fx-font-size: 12px;
+    -fx-alignment: CENTER_LEFT;
+}
+
+.table-row-cell {
+    -fx-background-color: APP_SURFACE;
+    -fx-border-color: transparent transparent APP_BORDER_LIGHT transparent;
+    -fx-padding: 2 0 2 0;
+    -fx-text-fill: TEXT_PRIMARY;
+}
+
+.table-row-cell:odd  { -fx-background-color: GRAY_100; }
+
+.table-row-cell:selected {
+    -fx-background-color: BLUE_LIGHT;
+    -fx-text-fill: TEXT_PRIMARY;
+}
+
+.table-cell {
+    -fx-text-fill: TEXT_PRIMARY;
+    -fx-alignment: CENTER_LEFT;
+}
+
+/* ============================================================
+   PAGINATION
+   ============================================================ */
+.pagination-bar {
+    -fx-background-color: transparent;
+}
+
+.page-label {
+    -fx-text-fill: TEXT_MUTED;
+    -fx-font-size: 12px;
+}
+
+/* ============================================================
+   ONGLETS (TabPane) dans le dashboard
+   ============================================================ */
+.tab-pane .tab-header-area .tab-header-background {
+    -fx-background-color: transparent;
+}
+
+.tab-pane .tab {
+    -fx-background-color: transparent;
+    -fx-padding: 8 16 8 16;
+    -fx-cursor: hand;
+}
+
+.tab-pane .tab:selected {
+    -fx-background-color: transparent;
+    -fx-border-color: transparent transparent BLUE transparent;
+    -fx-border-width: 0 0 2 0;
+}
+
+.tab-pane .tab .tab-label {
+    -fx-text-fill: TEXT_MUTED;
+    -fx-font-weight: 700;
+    -fx-font-size: 13px;
+}
+
+.tab-pane .tab:selected .tab-label {
+    -fx-text-fill: BLUE;
+}
+
+/* ============================================================
+   DIALOGUES / MODALES internes (TransactionDialog)
+   ============================================================ */
+.dialog-pane {
+    -fx-background-color: APP_SURFACE;
+    -fx-border-color: APP_BORDER;
+    -fx-border-radius: 10;
+    -fx-background-radius: 10;
+    -fx-padding: 24;
+}
+
+.dialog-pane .header-panel {
+    -fx-background-color: transparent;
+}
+
+.dialog-pane .header-panel .label {
+    -fx-text-fill: TEXT_PRIMARY;
+    -fx-font-size: 16px;
+    -fx-font-weight: 700;
+}
+
+.dialog-pane .button-bar .button {
+    -fx-min-width: 90px;
+}
+
+/* ============================================================
+   FORMULAIRE DE PROFIL
+   ============================================================ */
+.profile-avatar {
+    -fx-background-color: BLUE;
+    -fx-background-radius: 50;
+    -fx-text-fill: white;
+    -fx-font-size: 24px;
+    -fx-font-weight: 800;
+    -fx-min-width: 64px;
+    -fx-min-height: 64px;
+    -fx-max-width: 64px;
+    -fx-max-height: 64px;
+    -fx-alignment: CENTER;
+}
+
+.profile-name {
+    -fx-text-fill: TEXT_PRIMARY;
+    -fx-font-size: 18px;
+    -fx-font-weight: 700;
+}
+
+.profile-role-badge {
+    -fx-background-color: BLUE_LIGHT;
+    -fx-background-radius: 20;
+    -fx-text-fill: BLUE;
+    -fx-padding: 3 10 3 10;
+    -fx-font-size: 11px;
+    -fx-font-weight: 700;
+}
+
+/* ============================================================
+   GRAPHIQUE
+   ============================================================ */
+.chart {
+    -fx-background-color: transparent;
+    -fx-padding: 0;
+}
+
+.chart-plot-background {
+    -fx-background-color: transparent;
+}
+
+.chart-vertical-grid-lines {
+    -fx-stroke: APP_BORDER;
+    -fx-stroke-width: 0.5;
+}
+
+.chart-horizontal-grid-lines {
+    -fx-stroke: APP_BORDER;
+    -fx-stroke-width: 0.5;
+}
+
+.axis {
+    -fx-tick-label-fill: TEXT_MUTED;
+    -fx-font-size: 11px;
+}
+
+.axis-label {
+    -fx-text-fill: TEXT_MUTED;
+    -fx-font-size: 11px;
+}
+
+.default-color0.chart-bar { -fx-bar-fill: GREEN; }
+.default-color1.chart-bar { -fx-bar-fill: RED; }
+.default-color2.chart-bar { -fx-bar-fill: BLUE; }
+
+.default-color0.chart-series-line { -fx-stroke: BLUE; -fx-stroke-width: 2px; }
+.default-color0.chart-line-symbol { -fx-background-color: BLUE, white; }
+
+.chart-legend { -fx-background-color: transparent; }
+.chart-legend-item-symbol { -fx-background-radius: 3; }
+.chart-legend-item { -fx-text-fill: TEXT_MUTED; -fx-font-size: 11px; }
+
+/* ============================================================
+   MESSAGES / BADGES
+   ============================================================ */
+.msg-error   { -fx-text-fill: RED;   -fx-font-weight: 700; }
+.msg-success { -fx-text-fill: GREEN; -fx-font-weight: 700; }
+.msg-info    { -fx-text-fill: BLUE;  -fx-font-weight: 700; }
+
+.badge-green {
+    -fx-background-color: #dcfce7;
+    -fx-text-fill: #166534;
+    -fx-background-radius: 20;
+    -fx-padding: 2 8 2 8;
+    -fx-font-size: 11px;
+    -fx-font-weight: 700;
+}
+
+.badge-red {
+    -fx-background-color: #fee2e2;
+    -fx-text-fill: #991b1b;
+    -fx-background-radius: 20;
+    -fx-padding: 2 8 2 8;
+    -fx-font-size: 11px;
+    -fx-font-weight: 700;
+}
+
+.badge-blue {
+    -fx-background-color: BLUE_LIGHT;
+    -fx-text-fill: BLUE;
+    -fx-background-radius: 20;
+    -fx-padding: 2 8 2 8;
+    -fx-font-size: 11px;
+    -fx-font-weight: 700;
+}
+
+/* ============================================================
+   SÉPARATEUR
+   ============================================================ */
+.separator .line {
+    -fx-border-color: APP_BORDER;
+    -fx-border-width: 0.5;
+}
+
+/* ============================================================
+   SCROLLBAR (discret)
+   ============================================================ */
+.scroll-bar:horizontal,
+.scroll-bar:vertical {
+    -fx-background-color: transparent;
+    -fx-padding: 2;
+}
+
+.scroll-bar .thumb {
+    -fx-background-color: GRAY_300;
+    -fx-background-radius: 4;
+}
+
+.scroll-bar .thumb:hover {
+    -fx-background-color: TEXT_HINT;
+}
+
+.scroll-bar .increment-button,
+.scroll-bar .decrement-button,
+.scroll-bar .increment-arrow,
+.scroll-bar .decrement-arrow {
+    -fx-background-color: transparent;
+    -fx-shape: " ";
+    -fx-padding: 0;
+}
+
+/* ============================================================
+   CORRECTION ALIGNEMENT COLONNES MONTANT
+   ============================================================ */
+#amountColumn .table-cell { -fx-alignment: CENTER_RIGHT; }

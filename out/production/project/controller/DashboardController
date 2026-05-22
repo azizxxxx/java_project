@@ -1,0 +1,581 @@
+package controller;
+
+import dao.AccountDAO;
+import dao.TransactionDAO;
+import javafx.collections.FXCollections;
+import javafx.collections.ObservableList;
+import javafx.event.ActionEvent;
+import javafx.fxml.FXML;
+import javafx.fxml.FXMLLoader;
+import javafx.scene.Node;
+import javafx.scene.Parent;
+import javafx.scene.Scene;
+import javafx.scene.chart.BarChart;
+import javafx.scene.chart.CategoryAxis;
+import javafx.scene.chart.NumberAxis;
+import javafx.scene.chart.XYChart;
+import javafx.scene.control.*;
+import javafx.scene.control.cell.PropertyValueFactory;
+import javafx.scene.layout.VBox;
+import javafx.stage.Stage;
+import model.Account;
+import model.Transaction;
+import model.User;
+
+import java.io.IOException;
+import java.math.BigDecimal;
+import java.time.LocalDate;
+import java.time.LocalDateTime;
+import java.time.format.DateTimeFormatter;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.stream.Collectors;
+
+/**
+ * Dashboard amélioré :
+ *  - Formulaires inline (pas de TextInputDialog)
+ *  - Historique paginé + filtrage par type
+ *  - Graphique mensuel (BarChart)
+ *  - Mini-stats mensuels
+ *  - Toggle thème clair / sombre
+ *  - Navigation vers l'écran Profil
+ */
+public class DashboardController {
+
+    // ── Top bar ────────────────────────────────────────────────
+    @FXML private Label   welcomeLabel;
+    @FXML private Button  logoutButton;
+    @FXML private Button  profileButton;
+    @FXML private Button  themeToggleButton;
+
+    // ── Carte solde ────────────────────────────────────────────
+    @FXML private Label balanceLabel;
+    @FXML private Label accountIdLabel;
+
+    // ── Mini-stats ─────────────────────────────────────────────
+    @FXML private Label monthDepositLabel;
+    @FXML private Label monthWithdrawLabel;
+    @FXML private Label monthTransferLabel;
+
+    // ── Onglet Actions ─────────────────────────────────────────
+    @FXML private TextField amountField;
+    @FXML private VBox      targetAccountBox;
+    @FXML private TextField targetAccountField;
+    @FXML private Label     actionMessageLabel;
+    @FXML private Button    depositButton;
+    @FXML private Button    withdrawButton;
+    @FXML private Button    transferButton;
+
+    // ── Onglet Historique ──────────────────────────────────────
+    @FXML private ComboBox<String>               typeFilterCombo;
+    @FXML private TableView<Transaction>         transactionsTable;
+    @FXML private TableColumn<Transaction, LocalDateTime> dateColumn;
+    @FXML private TableColumn<Transaction, Transaction.TransactionType> typeColumn;
+    @FXML private TableColumn<Transaction, BigDecimal>   amountColumn;
+    @FXML private TableColumn<Transaction, Integer>      relatedAccountColumn;
+    @FXML private Button refreshButton;
+
+    // Pagination
+    @FXML private Button prevPageButton;
+    @FXML private Button nextPageButton;
+    @FXML private Label  pageLabel;
+
+    // ── Onglet Graphique ───────────────────────────────────────
+    @FXML private BarChart<String, Number> monthlyChart;
+    @FXML private CategoryAxis chartXAxis;
+    @FXML private NumberAxis   chartYAxis;
+    @FXML private ComboBox<Integer> chartYearCombo;
+
+    // ── État interne ───────────────────────────────────────────
+    private User    currentUser;
+    private Account currentAccount;
+    private AccountDAO     accountDAO     = new AccountDAO();
+    private TransactionDAO transactionDAO = new TransactionDAO();
+
+    private final ObservableList<Transaction> transactionData = FXCollections.observableArrayList();
+    private List<Transaction> allTransactions = new ArrayList<>();
+
+    private static final int PAGE_SIZE = 15;
+    private int currentPage = 0;
+    private String currentTypeFilter = "Tous";
+
+    private boolean darkTheme = false;
+
+    private static final DateTimeFormatter DT_FMT =
+            DateTimeFormatter.ofPattern("dd/MM/yyyy HH:mm");
+
+    private static final String[] MONTHS = {
+            "Jan","Fév","Mar","Avr","Mai","Jun",
+            "Jul","Aoû","Sep","Oct","Nov","Déc"
+    };
+
+    // ══════════════════════════════════════════════════════════
+    //  Initialisation
+    // ══════════════════════════════════════════════════════════
+
+    @FXML
+    private void initialize() {
+        setupTable();
+        setupFilter();
+        setupChart();
+        setupAmountFieldListener();
+    }
+
+    /** Appelé par LoginController après l'authentification. */
+    public void initData(User user) {
+        this.currentUser = user;
+        welcomeLabel.setText("Bienvenue, " + user.getUsername() + " !");
+        loadAccountData();
+        loadTransactions();
+        buildChartYears();
+        refreshChart(LocalDate.now().getYear());
+    }
+
+    // ══════════════════════════════════════════════════════════
+    //  Setup helpers
+    // ══════════════════════════════════════════════════════════
+
+    private void setupTable() {
+        dateColumn.setCellValueFactory(new PropertyValueFactory<>("transactionDate"));
+        dateColumn.setCellFactory(col -> new TableCell<>() {
+            @Override protected void updateItem(LocalDateTime item, boolean empty) {
+                super.updateItem(item, empty);
+                setText(empty || item == null ? null : item.format(DT_FMT));
+            }
+        });
+
+        typeColumn.setCellValueFactory(new PropertyValueFactory<>("type"));
+        typeColumn.setCellFactory(col -> new TableCell<>() {
+            @Override protected void updateItem(Transaction.TransactionType item, boolean empty) {
+                super.updateItem(item, empty);
+                if (empty || item == null) { setText(null); setStyle(""); return; }
+                String label; String style;
+                switch (item) {
+                    case DEPOSIT      -> { label = "Dépôt";   style = "-fx-text-fill:#0f766e;-fx-font-weight:700;"; }
+                    case WITHDRAW     -> { label = "Retrait"; style = "-fx-text-fill:#b45309;-fx-font-weight:700;"; }
+                    case TRANSFER_OUT -> { label = "Virement sortant"; style = "-fx-text-fill:#dc2626;-fx-font-weight:700;"; }
+                    case TRANSFER_IN  -> { label = "Virement entrant"; style = "-fx-text-fill:#2563eb;-fx-font-weight:700;"; }
+                    default           -> { label = item.name(); style = ""; }
+                }
+                setText(label); setStyle(style);
+            }
+        });
+
+        amountColumn.setCellValueFactory(new PropertyValueFactory<>("amount"));
+        amountColumn.setCellFactory(col -> new TableCell<>() {
+            @Override protected void updateItem(BigDecimal item, boolean empty) {
+                super.updateItem(item, empty);
+                setText(empty || item == null ? null : String.format("%,.2f DT", item));
+            }
+        });
+
+        relatedAccountColumn.setCellValueFactory(new PropertyValueFactory<>("relatedAccountId"));
+        relatedAccountColumn.setCellFactory(col -> new TableCell<>() {
+            @Override protected void updateItem(Integer item, boolean empty) {
+                super.updateItem(item, empty);
+                setText(empty || item == null || item == 0 ? "—" : "Compte " + item);
+            }
+        });
+
+        transactionsTable.setItems(transactionData);
+        transactionsTable.setPlaceholder(new Label("Aucune transaction à afficher."));
+    }
+
+    private void setupFilter() {
+        typeFilterCombo.setItems(FXCollections.observableArrayList(
+                "Tous", "Dépôt", "Retrait", "Virement sortant", "Virement entrant"
+        ));
+        typeFilterCombo.setValue("Tous");
+        typeFilterCombo.setOnAction(e -> {
+            currentTypeFilter = typeFilterCombo.getValue();
+            currentPage = 0;
+            refreshTable();
+        });
+    }
+
+    private void setupChart() {
+        monthlyChart.setAnimated(false);
+        chartXAxis.setCategories(FXCollections.observableArrayList(MONTHS));
+    }
+
+    private void buildChartYears() {
+        int currentYear = LocalDate.now().getYear();
+        ObservableList<Integer> years = FXCollections.observableArrayList(
+                currentYear - 2, currentYear - 1, currentYear
+        );
+        chartYearCombo.setItems(years);
+        chartYearCombo.setValue(currentYear);
+    }
+
+    /** Valide le montant en temps réel et affiche/cache le champ compte cible. */
+    private void setupAmountFieldListener() {
+        amountField.textProperty().addListener((obs, oldVal, newVal) -> {
+            if (newVal.isEmpty()) {
+                hideActionMessage();
+                return;
+            }
+            try {
+                BigDecimal v = new BigDecimal(newVal.replace(",", "."));
+                if (v.compareTo(BigDecimal.ZERO) <= 0)
+                    showActionMessage("Le montant doit être positif.", true);
+                else
+                    hideActionMessage();
+            } catch (NumberFormatException ex) {
+                showActionMessage("Valeur numérique invalide.", true);
+            }
+        });
+    }
+
+    // ══════════════════════════════════════════════════════════
+    //  Chargement des données
+    // ══════════════════════════════════════════════════════════
+
+    private void loadAccountData() {
+        currentAccount = accountDAO.getAccountByUserId(currentUser.getId());
+        if (currentAccount != null) {
+            updateBalanceDisplay();
+            accountIdLabel.setText("Compte N° " + currentAccount.getId());
+        } else {
+            balanceLabel.setText("Erreur chargement compte");
+        }
+    }
+
+    private void updateBalanceDisplay() {
+        if (currentAccount != null)
+            balanceLabel.setText(String.format("%,.2f DT", currentAccount.getBalance()));
+    }
+
+    private void loadTransactions() {
+        if (currentAccount == null) return;
+        allTransactions = transactionDAO.getHistoryByAccountId(currentAccount.getId(), 0);
+        computeMonthStats();
+        currentPage = 0;
+        refreshTable();
+    }
+
+    /** Calcule les totaux du mois courant pour les mini-stats. */
+    private void computeMonthStats() {
+        int month = LocalDate.now().getMonthValue();
+        int year  = LocalDate.now().getYear();
+
+        BigDecimal dep = BigDecimal.ZERO, wit = BigDecimal.ZERO, tra = BigDecimal.ZERO;
+        for (Transaction t : allTransactions) {
+            if (t.getTransactionDate() == null) continue;
+            if (t.getTransactionDate().getYear()        != year)  continue;
+            if (t.getTransactionDate().getMonthValue()  != month) continue;
+
+            switch (t.getType()) {
+                case DEPOSIT      -> dep = dep.add(t.getAmount());
+                case WITHDRAW     -> wit = wit.add(t.getAmount());
+                case TRANSFER_OUT, TRANSFER_IN -> tra = tra.add(t.getAmount());
+            }
+        }
+        monthDepositLabel .setText(String.format("%,.2f DT", dep));
+        monthWithdrawLabel.setText(String.format("%,.2f DT", wit));
+        monthTransferLabel.setText(String.format("%,.2f DT", tra));
+    }
+
+    // ══════════════════════════════════════════════════════════
+    //  Tableau paginé + filtre
+    // ══════════════════════════════════════════════════════════
+
+    private List<Transaction> getFilteredTransactions() {
+        if ("Tous".equals(currentTypeFilter)) return allTransactions;
+        Transaction.TransactionType type = switch (currentTypeFilter) {
+            case "Dépôt"            -> Transaction.TransactionType.DEPOSIT;
+            case "Retrait"          -> Transaction.TransactionType.WITHDRAW;
+            case "Virement sortant" -> Transaction.TransactionType.TRANSFER_OUT;
+            case "Virement entrant" -> Transaction.TransactionType.TRANSFER_IN;
+            default                 -> null;
+        };
+        if (type == null) return allTransactions;
+        final Transaction.TransactionType ft = type;
+        return allTransactions.stream()
+                .filter(t -> t.getType() == ft)
+                .collect(Collectors.toList());
+    }
+
+    private void refreshTable() {
+        List<Transaction> filtered = getFilteredTransactions();
+        int totalPages = Math.max(1, (int) Math.ceil((double) filtered.size() / PAGE_SIZE));
+        currentPage = Math.min(currentPage, totalPages - 1);
+
+        int from = currentPage * PAGE_SIZE;
+        int to   = Math.min(from + PAGE_SIZE, filtered.size());
+        transactionData.setAll(filtered.subList(from, to));
+
+        pageLabel.setText("Page " + (currentPage + 1) + " / " + totalPages);
+        prevPageButton.setDisable(currentPage == 0);
+        nextPageButton.setDisable(currentPage >= totalPages - 1);
+    }
+
+    @FXML
+    private void handlePrevPage(ActionEvent event) {
+        if (currentPage > 0) { currentPage--; refreshTable(); }
+    }
+
+    @FXML
+    private void handleNextPage(ActionEvent event) {
+        List<Transaction> filtered = getFilteredTransactions();
+        int totalPages = (int) Math.ceil((double) filtered.size() / PAGE_SIZE);
+        if (currentPage < totalPages - 1) { currentPage++; refreshTable(); }
+    }
+
+    // ══════════════════════════════════════════════════════════
+    //  Graphique mensuel
+    // ══════════════════════════════════════════════════════════
+
+    @FXML
+    private void handleChartYearChanged(ActionEvent event) {
+        Integer year = chartYearCombo.getValue();
+        if (year != null) refreshChart(year);
+    }
+
+    private void refreshChart(int year) {
+        monthlyChart.getData().clear();
+
+        XYChart.Series<String, Number> deposits  = new XYChart.Series<>();
+        XYChart.Series<String, Number> withdraws = new XYChart.Series<>();
+        deposits .setName("Dépôts");
+        withdraws.setName("Retraits");
+
+        BigDecimal[] dep = new BigDecimal[12];
+        BigDecimal[] wit = new BigDecimal[12];
+        for (int i = 0; i < 12; i++) { dep[i] = BigDecimal.ZERO; wit[i] = BigDecimal.ZERO; }
+
+        for (Transaction t : allTransactions) {
+            if (t.getTransactionDate() == null) continue;
+            if (t.getTransactionDate().getYear() != year) continue;
+            int m = t.getTransactionDate().getMonthValue() - 1;
+            if      (t.getType() == Transaction.TransactionType.DEPOSIT)  dep[m] = dep[m].add(t.getAmount());
+            else if (t.getType() == Transaction.TransactionType.WITHDRAW) wit[m] = wit[m].add(t.getAmount());
+        }
+
+        for (int i = 0; i < 12; i++) {
+            deposits .getData().add(new XYChart.Data<>(MONTHS[i], dep[i]));
+            withdraws.getData().add(new XYChart.Data<>(MONTHS[i], wit[i]));
+        }
+
+        monthlyChart.getData().addAll(deposits, withdraws);
+    }
+
+    // ══════════════════════════════════════════════════════════
+    //  Actions bancaires (formulaires inline)
+    // ══════════════════════════════════════════════════════════
+
+    @FXML
+    private void handleDepositButtonAction(ActionEvent event) {
+        BigDecimal amount = parseAmount();
+        if (amount == null || currentAccount == null) return;
+
+        boolean success = accountDAO.deposit(currentAccount.getId(), amount);
+        if (success) {
+            Transaction tx = new Transaction(
+                    currentAccount.getId(), Transaction.TransactionType.DEPOSIT, amount, null);
+            transactionDAO.saveTransaction(tx);
+            amountField.clear();
+            refresh();
+            showActionMessage("✓ Dépôt de " + String.format("%,.2f DT", amount) + " effectué.", false);
+        } else {
+            showActionMessage("Échec du dépôt. Veuillez réessayer.", true);
+        }
+    }
+
+    @FXML
+    private void handleWithdrawButtonAction(ActionEvent event) {
+        BigDecimal amount = parseAmount();
+        if (amount == null || currentAccount == null) return;
+
+        if (currentAccount.getBalance().compareTo(amount) < 0) {
+            showActionMessage("Solde insuffisant pour ce retrait.", true);
+            return;
+        }
+
+        boolean success = accountDAO.withdraw(currentAccount.getId(), amount);
+        if (success) {
+            Transaction tx = new Transaction(
+                    currentAccount.getId(), Transaction.TransactionType.WITHDRAW, amount, null);
+            transactionDAO.saveTransaction(tx);
+            amountField.clear();
+            refresh();
+            showActionMessage("✓ Retrait de " + String.format("%,.2f DT", amount) + " effectué.", false);
+        } else {
+            showActionMessage("Échec du retrait. Vérifiez votre solde.", true);
+        }
+    }
+
+    @FXML
+    private void handleTransferButtonAction(ActionEvent event) {
+        // Afficher / cacher le champ compte cible
+        boolean show = !targetAccountBox.isVisible();
+        targetAccountBox.setVisible(show);
+        targetAccountBox.setManaged(show);
+        transferButton.setText(show ? "↔ Annuler" : "↔ Virement");
+
+        if (!show) return; // L'utilisateur a annulé
+
+        BigDecimal amount = parseAmount();
+        if (amount == null || currentAccount == null) return;
+
+        String targetStr = targetAccountField.getText().trim();
+        if (targetStr.isEmpty()) {
+            showActionMessage("Veuillez saisir un N° de compte destinataire.", true);
+            return;
+        }
+
+        int targetId;
+        try { targetId = Integer.parseInt(targetStr); }
+        catch (NumberFormatException e) {
+            showActionMessage("N° de compte invalide.", true);
+            return;
+        }
+
+        if (targetId == currentAccount.getId()) {
+            showActionMessage("Impossible de virer vers le même compte.", true);
+            return;
+        }
+
+        Account target = accountDAO.getAccountById(targetId);
+        if (target == null) {
+            showActionMessage("Compte destinataire introuvable.", true);
+            return;
+        }
+
+        if (currentAccount.getBalance().compareTo(amount) < 0) {
+            showActionMessage("Solde insuffisant pour ce virement.", true);
+            return;
+        }
+
+        boolean success = accountDAO.transfer(currentAccount.getId(), targetId, amount);
+        if (success) {
+            transactionDAO.saveTransaction(new Transaction(
+                    currentAccount.getId(), Transaction.TransactionType.TRANSFER_OUT, amount, targetId));
+            transactionDAO.saveTransaction(new Transaction(
+                    targetId, Transaction.TransactionType.TRANSFER_IN, amount, currentAccount.getId()));
+
+            amountField.clear();
+            targetAccountField.clear();
+            targetAccountBox.setVisible(false);
+            targetAccountBox.setManaged(false);
+            transferButton.setText("↔ Virement");
+            refresh();
+            showActionMessage("✓ Virement de " + String.format("%,.2f DT", amount)
+                    + " vers compte " + targetId + " effectué.", false);
+        } else {
+            showActionMessage("Échec du virement. Vérifiez votre solde.", true);
+        }
+    }
+
+    @FXML
+    private void handleRefreshButtonAction(ActionEvent event) {
+        refresh();
+    }
+
+    private void refresh() {
+        loadAccountData();
+        loadTransactions();
+        Integer year = chartYearCombo.getValue();
+        if (year != null) refreshChart(year);
+    }
+
+    // ══════════════════════════════════════════════════════════
+    //  Thème clair / sombre
+    // ══════════════════════════════════════════════════════════
+
+    @FXML
+    private void handleThemeToggle(ActionEvent event) {
+        darkTheme = !darkTheme;
+        Scene scene = ((Node) event.getSource()).getScene();
+        if (darkTheme) {
+            scene.getRoot().getStyleClass().add("dark-theme");
+            themeToggleButton.setText("☀");
+        } else {
+            scene.getRoot().getStyleClass().remove("dark-theme");
+            themeToggleButton.setText("🌙");
+        }
+    }
+
+    // ══════════════════════════════════════════════════════════
+    //  Navigation
+    // ══════════════════════════════════════════════════════════
+
+    @FXML
+    private void handleProfileButtonAction(ActionEvent event) {
+        try {
+            FXMLLoader loader = new FXMLLoader(getClass().getResource("/view/profile.fxml"));
+            Parent root = loader.load();
+
+            ProfileController pc = loader.getController();
+            pc.initData(currentUser, darkTheme);
+
+            Stage stage = (Stage) ((Node) event.getSource()).getScene().getWindow();
+            Scene scene = new Scene(root);
+            applyStylesheet(scene);
+            if (darkTheme) scene.getRoot().getStyleClass().add("dark-theme");
+            stage.setScene(scene);
+            stage.setTitle("Mon Profil – BankPro");
+        } catch (IOException e) {
+            e.printStackTrace();
+        }
+    }
+
+    @FXML
+    private void handleLogoutButtonAction(ActionEvent event) {
+        navigateTo("/view/login.fxml", "BankPro – Connexion", event, null);
+    }
+
+    // ══════════════════════════════════════════════════════════
+    //  Helpers
+    // ══════════════════════════════════════════════════════════
+
+    /** Parse le montant du champ inline, affiche un message si invalide. */
+    private BigDecimal parseAmount() {
+        String raw = amountField.getText().trim().replace(",", ".");
+        if (raw.isEmpty()) {
+            showActionMessage("Veuillez saisir un montant.", true);
+            return null;
+        }
+        try {
+            BigDecimal v = new BigDecimal(raw);
+            if (v.compareTo(BigDecimal.ZERO) <= 0) {
+                showActionMessage("Le montant doit être supérieur à 0.", true);
+                return null;
+            }
+            hideActionMessage();
+            return v;
+        } catch (NumberFormatException e) {
+            showActionMessage("Montant invalide. Exemple : 150.00", true);
+            return null;
+        }
+    }
+
+    private void showActionMessage(String msg, boolean isError) {
+        actionMessageLabel.setText(msg);
+        actionMessageLabel.getStyleClass().removeAll("msg-error", "msg-success");
+        actionMessageLabel.getStyleClass().add(isError ? "msg-error" : "msg-success");
+        actionMessageLabel.setVisible(true);
+        actionMessageLabel.setManaged(true);
+    }
+
+    private void hideActionMessage() {
+        actionMessageLabel.setVisible(false);
+        actionMessageLabel.setManaged(false);
+    }
+
+    private void applyStylesheet(Scene scene) {
+        var css = getClass().getResource("/resources/style.css");
+        if (css != null) scene.getStylesheets().add(css.toExternalForm());
+    }
+
+    private void navigateTo(String fxml, String title, ActionEvent event, Object data) {
+        try {
+            FXMLLoader loader = new FXMLLoader(getClass().getResource(fxml));
+            Parent root = loader.load();
+            Stage stage = (Stage) ((Node) event.getSource()).getScene().getWindow();
+            Scene scene = new Scene(root);
+            applyStylesheet(scene);
+            stage.setScene(scene);
+            stage.setTitle(title);
+        } catch (IOException e) { e.printStackTrace(); }
+    }
+}
